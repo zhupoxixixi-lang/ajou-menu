@@ -2,8 +2,8 @@
 
 const MEAL_ORDER = ['breakfast', 'lunch', 'dinner', 'snack'];
 const RESTAURANTS = [
-  { id: 363910, name_ko: '기숙사식당', name_cn: '宿舍食堂', location_ko: '기숙사식당 1층', location_cn: '宿舍食堂 1 楼' },
-  { id: 221904, name_ko: '교직원식당', name_cn: '教职工食堂', location_ko: '기숙사식당동 2층', location_cn: '宿舍食堂楼 2 层' },
+  { id: 363910, name_ko: '기숙사식당', name_cn: '宿舍食堂', location_ko: '기숙사식당 1층', location_cn: '宿舍食堂 1 楼', floor_ko: '1층', floor_cn: '1 楼' },
+  { id: 221904, name_ko: '교직원식당', name_cn: '教职工食堂', location_ko: '기숙사식당동 2층', location_cn: '宿舍食堂楼 2 层', floor_ko: '2층', floor_cn: '2 楼' },
 ];
 const DEFAULT_SERVICE_HOURS = {
   363910: { breakfast: { start: '08:00', end: '09:50' }, lunch: { start: '11:00', end: '14:00' }, dinner: { start: '16:30', end: '18:30' } },
@@ -12,7 +12,7 @@ const DEFAULT_SERVICE_HOURS = {
 const COPY = {
   ko: {
     brand: '아주대학교 식단', tools: '설정', done: '완료', now: '지금',
-    restaurant: '식당 선택', meal: '식사 선택', calendar: '날짜 선택',
+    restaurant: '식당 선택', meal: '식사 선택', calendar: '날짜 선택', compare: '비교',
     todayLabel: '오늘', tomorrowLabel: '내일', thisWeek: '이번 주', nextWeek: '다음 주', nextWeekHint: '밀어서 다음 주 →',
     refresh: '메뉴 새로고침', refreshing: '새로고침 중…', refreshOffline: '오프라인에서는 새로고침할 수 없어요. 인터넷에 연결한 뒤 다시 시도해 주세요.',
     offlineBanner: '오프라인 상태라 저장된 메뉴를 보여드려요.',
@@ -23,7 +23,7 @@ const COPY = {
     reference: '참고', breakfast: '아침', lunch: '점심', dinner: '저녁', snack: '분식',
     empty: '등록된 메뉴가 없어요', emptyDescription: '다른 식사나 날짜를 선택해 보세요.', holidayClosed: '주말·공휴일 휴무', closedDescription: '이날은 식당을 운영하지 않아요.',
     notPublished: '아직 메뉴가 올라오지 않았어요', notPublishedDescription: '학교에서 식단을 게시하면 자동으로 업데이트돼요.',
-    unavailableMeal: meal => `${meal}은 운영하지 않아요`, unavailableDescription: '위에서 다른 식사를 선택해 보세요.',
+    unavailableMeal: meal => `${meal} 미운영`, unavailableDescription: '위에서 다른 식사를 선택해 보세요.',
     fetchError: '이 식당의 메뉴를 불러오지 못했어요. 학교 원문을 확인해 주세요.', missing: '이 날짜의 데이터가 없어요. 학교 원문을 확인해 주세요.', futureMissing: '이 날짜의 메뉴 정보가 아직 없어요.',
     savedMenu: '학교 페이지에서 이 날짜 메뉴가 사라져, 이전에 저장한 메뉴를 보여드려요.', staleRestaurant: '최신 메뉴를 가져오지 못해 이전에 저장한 메뉴를 보여드려요.',
     translationMissing: '일부 번역이 준비되지 않아 한국어 원문으로 표시해요.',
@@ -35,7 +35,7 @@ const COPY = {
   },
   cn: {
     brand: '亚洲大学食堂', tools: '设置', done: '完成', now: '现在',
-    restaurant: '选择食堂', meal: '选择餐次', calendar: '选择日期',
+    restaurant: '选择食堂', meal: '选择餐次', calendar: '选择日期', compare: '对比',
     todayLabel: '今天', tomorrowLabel: '明天', thisWeek: '本周', nextWeek: '下周', nextWeekHint: '左滑看下周 →',
     refresh: '刷新菜单', refreshing: '正在刷新…', refreshOffline: '当前离线，无法刷新。请联网后再试。',
     offlineBanner: '当前离线，显示的是已保存的菜单。',
@@ -46,7 +46,7 @@ const COPY = {
     reference: '参考', breakfast: '早餐', lunch: '午餐', dinner: '晚餐', snack: '小吃',
     empty: '暂时没有这份菜单', emptyDescription: '换个餐次或日期看看。', holidayClosed: '节假日不营业', closedDescription: '这一天食堂休息。',
     notPublished: '菜单还没公布', notPublishedDescription: '学校公布后会自动更新。',
-    unavailableMeal: meal => `今天不供应${meal}`, unavailableDescription: '可以在上方切换其他餐次。',
+    unavailableMeal: meal => `不供应${meal}`, unavailableDescription: '可以在上方切换其他餐次。',
     fetchError: '这间食堂的菜单暂时获取失败，请查看学校原文。', missing: '这一天暂无数据，请查看学校原文。', futureMissing: '这一天的菜单还没有数据。',
     savedMenu: '学校页面已撤下这天的菜单，显示的是之前保存的版本。', staleRestaurant: '本次没能获取最新菜单，显示的是之前保存的版本。',
     translationMissing: '部分译文暂缺，先显示韩文原名。',
@@ -168,6 +168,7 @@ function isUnpublishedDay(restaurant, date, today = getKstDate()) {
   return restaurant?.fetch_status === 'ok' && hasEmptyMeals(restaurant) && !isClosedDay(restaurant, date)
     && (restaurant.menu_status === 'not_published' || (validDate(date) && date >= today && restaurant.menu_status !== 'unavailable'));
 }
+function compareMeals(restaurants) { return MEAL_ORDER.filter(meal => (restaurants || []).some(restaurant => availableMeals(restaurant).includes(meal))); }
 function availableMeals(restaurant) { return MEAL_ORDER.filter(key => restaurant?.meals?.[key]?.sections?.some(section => section.items?.some(item => !isNotice(item)))); }
 function unavailableMeal(restaurant, meal) { const meals = availableMeals(restaurant); return restaurant?.fetch_status === 'ok' && meals.length > 0 && !meals.includes(meal); }
 function operatingNotices(restaurant) {
@@ -202,6 +203,10 @@ const copy = () => COPY[state.lang];
 const isChinese = () => state.lang === 'cn';
 const activeWeek = () => schedule.weeks.find(week => week.key === state.week);
 const currentRestaurant = () => activeWeek()?.days[state.date]?.restaurants?.find(restaurant => Number(restaurant.id) === state.restaurantId);
+const restaurantsOn = date => schedule.weeks.find(week => week.days[date])?.days[date]?.restaurants || [];
+const restaurantOn = (date, id) => restaurantsOn(date).find(restaurant => Number(restaurant.id) === id);
+const mealsOn = date => state.compare ? compareMeals(RESTAURANTS.map(info => restaurantOn(date, info.id))) : availableMeals(restaurantOn(date, state.restaurantId));
+const autoRestaurantId = () => state.compare ? RESTAURANTS[0].id : state.restaurantId;
 const restaurantInfo = () => RESTAURANTS.find(restaurant => restaurant.id === state.restaurantId) || RESTAURANTS[0];
 const localized = (original, translated) => isChinese() && validTranslation(original, translated) ? translated : original || '';
 const locale = () => isChinese() ? 'zh-CN' : 'ko-KR';
@@ -240,24 +245,24 @@ function setSelection(changes, direction = 0) {
   pendingDirection = direction;
   renderAll();
 }
-function fitMeal(restaurant, preferred) {
-  const meals = availableMeals(restaurant);
+function fitMeal(meals, preferred) {
   return meals.includes(preferred) || !meals.length ? preferred : meals[0];
 }
 function chooseDate(date, direction) {
   const week = schedule.weeks.find(item => item.dates.includes(date));
   if (!week || date === state.date) return;
-  const restaurant = week.days[date]?.restaurants?.find(item => Number(item.id) === state.restaurantId);
   haptic();
-  setSelection({ automatic: false, week: week.key, date, meal: fitMeal(restaurant, state.meal), sectionName: null }, direction ?? (date > state.date ? 1 : -1));
+  setSelection({ automatic: false, week: week.key, date, meal: fitMeal(mealsOn(date), state.meal), sectionName: null }, direction ?? (date > state.date ? 1 : -1));
 }
-function chooseRestaurant(id) {
-  if (id === state.restaurantId) return;
+function chooseRestaurant(value) {
+  const compare = value === 'compare';
+  if (compare ? state.compare : !state.compare && value === state.restaurantId) return;
   haptic();
-  storageWrite('menuRestaurant', String(id));
-  state.restaurantId = id;
+  storageWrite('menuRestaurant', String(value));
+  state.compare = compare;
+  if (!compare) state.restaurantId = value;
   if (state.automatic) { refreshAutomaticSelection(true); return; }
-  setSelection({ meal: fitMeal(currentRestaurant(), state.meal), sectionName: null });
+  setSelection({ meal: fitMeal(mealsOn(state.date), state.meal), sectionName: null });
 }
 function chooseMeal(meal, direction = 0) {
   if (meal === state.meal) return;
@@ -270,12 +275,14 @@ function refreshAutomaticSelection(force = false) {
   const previousToday = schedule.today;
   schedule = buildSchedule(data, now);
   if (!state.automatic && !force) { if (previousToday !== schedule.today) renderAll(); else renderMenu(); return; }
-  const selected = selectDefaultMenu(data, state.restaurantId, now);
+  const selected = selectDefaultMenu(data, autoRestaurantId(), now);
+  if (state.compare) selected.restaurantId = state.restaurantId;
   const changed = selected.date !== state.date || selected.meal !== state.meal || selected.week !== state.week || previousToday !== schedule.today;
   if (force) {
     state.automatic = true; state.linked = false;
     const url = new URL(window.location.href);
     for (const key of ['date', 'meal', 'window', 'restaurant']) url.searchParams.delete(key);
+    if (state.compare) url.searchParams.set('restaurant', 'compare');
     window.history.replaceState(null, '', url);
   }
   if (changed || force) { Object.assign(state, selected); state.sectionName = null; renderAll(); }
@@ -337,8 +344,9 @@ function segmented(container, options, selected, onChoose) {
 }
 
 function renderSelectors() {
-  segmented($('restaurantTabs'), RESTAURANTS.map(info => ({ value: info.id, label: isChinese() ? info.name_cn : info.name_ko })), state.restaurantId, value => chooseRestaurant(Number(value)));
-  const meals = availableMeals(currentRestaurant());
+  const options = [...RESTAURANTS.map(info => ({ value: info.id, label: isChinese() ? info.name_cn : info.name_ko })), { value: 'compare', label: copy().compare }];
+  segmented($('restaurantTabs'), options, state.compare ? 'compare' : state.restaurantId, value => chooseRestaurant(value));
+  const meals = mealsOn(state.date);
   $('mealTabs').hidden = meals.length === 0;
   segmented($('mealTabs'), meals.map(meal => ({ value: meal, label: copy()[meal] })), state.meal, value => chooseMeal(value));
   $('restaurantTabs').setAttribute('aria-label', copy().restaurant);
@@ -371,6 +379,57 @@ function cornerCard(section) {
   return card;
 }
 
+function compareSection(info) {
+  const restaurant = restaurantOn(state.date, info.id);
+  const closedDay = isClosedDay(restaurant, state.date);
+  const sections = closedDay || !availableMeals(restaurant).includes(state.meal) ? [] : menuSections(restaurant, state.meal);
+  const section = el('section', 'compare-section');
+  const name = localized(info.name_ko, info.name_cn);
+  section.setAttribute('aria-label', name);
+  const head = el('div', 'compare-head');
+  const meta = el('p', 'compare-meta');
+  if (sections.length) {
+    const fresh = dataFreshness(data) === 'fresh' && navigator.onLine && !offlineFallback;
+    const status = serviceStatus(restaurant, info.id, state.date, state.meal, resolveSection(restaurant, state.meal, null), new Date(), fresh);
+    const chip = el('span', 'status-chip', copy()[status]);
+    chip.dataset.state = status;
+    const hours = serviceHours(restaurant, info.id)[state.meal];
+    meta.append(chip, el('span', '', [isChinese() ? info.floor_cn : info.floor_ko, hours && `${hours.start}–${hours.end}`].filter(Boolean).join(' · ')));
+  } else meta.append(el('span', '', isChinese() ? info.floor_cn : info.floor_ko));
+  head.append(el('h3', '', name), meta);
+  section.append(head);
+  const note = !restaurant ? (state.date > schedule.today ? copy().futureMissing : copy().missing)
+    : restaurant.fetch_status === 'error' ? copy().fetchError
+      : restaurant.fetch_status === 'stale' && sections.length ? (restaurant.stale_reason === 'source_empty' ? copy().savedMenu : copy().staleRestaurant) : '';
+  if (note) section.append(el('p', 'compare-note', note));
+  const card = el('div', 'compare-card');
+  if (!sections.length) {
+    const empty = closedDay ? copy().holidayClosed : isUnpublishedDay(restaurant, state.date) ? copy().notPublished
+      : unavailableMeal(restaurant, state.meal) ? copy().unavailableMeal(copy()[state.meal]) : copy().emptyService;
+    card.append(el('p', 'compare-empty', empty));
+  }
+  for (const item of sections) {
+    const food = item.items.filter(entry => !isNotice(entry));
+    const notes = item.items.filter(isNotice);
+    const label = localized(item.name_ko, item.name_cn);
+    const letter = /^([A-Z])\s*(?:코너|窗口)?$/i.exec(item.name_ko.trim());
+    const row = el('div', `compare-row${letter ? '' : ' is-extra'}${food.length ? '' : ' is-note'}`);
+    const badge = el('span', `compare-badge${letter ? '' : ' is-muted'}`, letter ? letter[1].toUpperCase() : [...label][0]?.toUpperCase() || '·');
+    badge.setAttribute('aria-hidden', 'true');
+    const body = el('div', 'compare-body');
+    if (!letter) body.append(el('p', 'compare-label', label));
+    else body.append(el('p', 'sr-only', label));
+    if (food.length) body.append(el('p', 'compare-main', localized(food[0].ko, food[0].cn)));
+    const rest = [...food.slice(1), ...(food.length ? [] : notes)].map(entry => localized(entry.ko, entry.cn));
+    if (rest.length) body.append(el('p', 'compare-sides', rest.join(' · ')));
+    if (food.length && notes.length) body.append(el('p', 'compare-notes', notes.map(entry => localized(entry.ko, entry.cn)).join(' ')));
+    row.append(badge, body);
+    card.append(row);
+  }
+  section.append(card);
+  return section;
+}
+
 function renderMenu() {
   const restaurant = currentRestaurant();
   const closedDay = isClosedDay(restaurant, state.date);
@@ -385,7 +444,7 @@ function renderMenu() {
   $('pageTitle').textContent = title;
   const longDate = dateText(state.date, { month: 'long', day: 'numeric', weekday: 'long' });
   $('heroDate').textContent = title === dateText(state.date, { weekday: 'long' }) ? dateText(state.date, { month: 'long', day: 'numeric' }) : longDate;
-  $('compactTitle').textContent = `${title} · ${copy()[state.meal] || ''}`;
+  $('compactTitle').textContent = `${title} · ${copy()[state.meal] || ''}${state.compare ? ` · ${copy().compare}` : ''}`;
   $('mealHeading').textContent = `${longDate} ${localized(info.name_ko, info.name_cn)} ${copy()[state.meal] || ''}`;
 
   const hours = serviceHours(restaurant, state.restaurantId)[state.meal];
@@ -399,9 +458,10 @@ function renderMenu() {
   $('shareButton').setAttribute('aria-label', copy().share);
   $('shareButton').title = copy().share;
 
-  const key = `${state.date}|${state.restaurantId}|${state.meal}|${state.lang}`;
+  const key = `${state.date}|${state.compare ? 'compare' : state.restaurantId}|${state.meal}|${state.lang}`;
   const list = $('menuList');
-  list.replaceChildren(...sections.map(cornerCard));
+  list.classList.toggle('is-compare', state.compare);
+  list.replaceChildren(...(state.compare ? RESTAURANTS.map(compareSection) : sections.map(cornerCard)));
   if (key !== lastContentKey) {
     list.classList.remove('is-entering', 'from-left', 'from-right');
     void list.offsetWidth;
@@ -413,8 +473,8 @@ function renderMenu() {
   }
   pendingDirection = 0;
 
-  $('emptyState').hidden = hasMenu;
-  document.querySelector('.meal-head').hidden = !hasMenu;
+  $('emptyState').hidden = hasMenu || state.compare;
+  document.querySelector('.meal-head').hidden = !hasMenu || state.compare;
   $('emptyTitle').textContent = closedDay ? copy().holidayClosed : unpublished ? copy().notPublished : unavailable ? copy().unavailableMeal(copy()[state.meal]) : copy().empty;
   $('emptyDescription').textContent = closedDay ? copy().closedDescription : unpublished ? copy().notPublishedDescription : unavailable ? copy().unavailableDescription : copy().emptyDescription;
 
@@ -423,18 +483,19 @@ function renderMenu() {
   else if (restaurant?.fetch_status === 'error') message = copy().fetchError;
   else if (restaurant?.fetch_status === 'stale') message = restaurant.stale_reason === 'source_empty' ? copy().savedMenu : copy().staleRestaurant;
   else if (isChinese() && sections.some(section => !validTranslation(section.name_ko, section.name_cn) || section.items.some(item => !validTranslation(item.ko, item.cn)))) message = copy().translationMissing;
-  showStatus('restaurantStatus', message);
+  showStatus('restaurantStatus', state.compare ? '' : message);
   const freshness = dataFreshness(data);
   showStatus('dataStatus', freshness === 'missing' ? copy().noData : !navigator.onLine ? copy().offlineBanner : offlineFallback ? copy().cachedBanner : freshness !== 'fresh' ? copy().old : '');
   $('nowButton').hidden = state.automatic || !data;
 }
 
 function renderSettings() {
-  const restaurant = currentRestaurant();
-  const notes = isClosedDay(restaurant, state.date) ? [] : operatingNotices(restaurant);
+  const shown = state.compare ? RESTAURANTS : [restaurantInfo()];
+  const groups = shown.map(info => ({ info, notes: isClosedDay(restaurantOn(state.date, info.id), state.date) ? [] : operatingNotices(restaurantOn(state.date, info.id)) })).filter(group => group.notes.length);
+  const notes = groups.flatMap(group => group.notes);
   $('operatingSection').hidden = notes.length === 0;
-  const info = restaurantInfo();
-  $('operatingTitle').textContent = `${copy().operating} · ${localized(info.name_ko, info.name_cn)}`;
+  const info = groups.length === 1 ? groups[0].info : restaurantInfo();
+  $('operatingTitle').textContent = groups.length > 1 ? copy().operating : `${copy().operating} · ${localized(info.name_ko, info.name_cn)}`;
   $('operatingDetails').replaceChildren(...notes.map(item => el('p', '', localized(item.ko, item.cn))));
 }
 
@@ -459,7 +520,7 @@ function renderAll() {
 }
 function notify(text) { clearTimeout(toastTimer); showStatus('actionStatus', text); toastTimer = setTimeout(() => showStatus('actionStatus', ''), 2000); }
 
-function menuLink() { const url = new URL(window.location.href); url.search = ''; url.hash = ''; for (const [name, value] of Object.entries({ date: state.date, restaurant: state.restaurantId, meal: state.meal, lang: state.lang })) if (value != null) url.searchParams.set(name, value); return url.href; }
+function menuLink() { const url = new URL(window.location.href); url.search = ''; url.hash = ''; for (const [name, value] of Object.entries({ date: state.date, restaurant: state.compare ? 'compare' : state.restaurantId, meal: state.meal, lang: state.lang })) if (value != null) url.searchParams.set(name, value); return url.href; }
 async function copyMenu() {
   const sections = currentSections(); if (!sections.length) return;
   const info = restaurantInfo();
@@ -471,15 +532,14 @@ async function copyMenu() {
 }
 
 function stepMeal(direction) {
-  const meals = availableMeals(currentRestaurant());
+  const meals = mealsOn(state.date);
   const index = meals.indexOf(state.meal);
   const target = index < 0 ? meals[direction > 0 ? 0 : meals.length - 1] : meals[index + direction];
   if (target) { chooseMeal(target, direction); return; }
   const date = stepDate(schedule, state.date, direction);
   if (date === state.date) return;
   const week = schedule.weeks.find(item => item.dates.includes(date));
-  const restaurant = week?.days[date]?.restaurants?.find(item => Number(item.id) === state.restaurantId);
-  const nextMeals = availableMeals(restaurant);
+  const nextMeals = mealsOn(date);
   haptic();
   setSelection({ automatic: false, week: week.key, date, meal: nextMeals.length ? nextMeals[direction > 0 ? 0 : nextMeals.length - 1] : state.meal, sectionName: null }, direction);
 }
@@ -523,9 +583,10 @@ function init() {
   schedule = buildSchedule(data);
   const params = new URLSearchParams(window.location.search);
   const language = params.get('lang') || storageRead('menuLang');
-  const savedRestaurant = Number(storageRead('menuRestaurant'));
-  if (!params.has('restaurant') && RESTAURANTS.some(info => info.id === savedRestaurant)) params.set('restaurant', String(savedRestaurant));
-  state = { ...initialSelection(data, params), lang: language === 'cn' ? 'cn' : 'ko' };
+  const saved = storageRead('menuRestaurant');
+  if (!params.has('restaurant') && (saved === 'compare' || RESTAURANTS.some(info => info.id === Number(saved)))) params.set('restaurant', saved);
+  const compare = params.get('restaurant') === 'compare';
+  state = { ...initialSelection(data, params), compare, lang: language === 'cn' ? 'cn' : 'ko' };
   for (const node of document.querySelectorAll('[data-icon]')) node.replaceChildren(icon(node.dataset.icon));
   $('langToggle').addEventListener('click', () => {
     state.lang = isChinese() ? 'ko' : 'cn';
@@ -594,4 +655,4 @@ async function prepareOffline() {
 }
 
 if (typeof document !== 'undefined') document.addEventListener('DOMContentLoaded', init);
-if (typeof module !== 'undefined' && module.exports) module.exports = { getKstDate, getKstMinutes, buildSchedule, isNotice, isClosedDay, isUnpublishedDay, availableMeals, unavailableMeal, operatingNotices, validTranslation, resolveSection, stepDate, calendarMonths, stepCalendarMonth, serviceHours, selectDefaultMenu, initialSelection, dataFreshness, serviceStatus };
+if (typeof module !== 'undefined' && module.exports) module.exports = { compareMeals, getKstDate, getKstMinutes, buildSchedule, isNotice, isClosedDay, isUnpublishedDay, availableMeals, unavailableMeal, operatingNotices, validTranslation, resolveSection, stepDate, calendarMonths, stepCalendarMonth, serviceHours, selectDefaultMenu, initialSelection, dataFreshness, serviceStatus };

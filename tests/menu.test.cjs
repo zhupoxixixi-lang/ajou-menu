@@ -141,3 +141,14 @@ test('A is preferred even when B is listed first, while a requested B is respect
   assert.equal(resolveSection(restaurant, 'lunch', 'B코너').name_ko, 'B코너');
   assert.equal(getKstMinutes(new Date('2026-10-15T00:50:00Z')), 590);
 });
+
+test('compare mode offers a meal when either cafeteria serves it, in meal order', () => {
+  const { compareMeals } = require('../menu.js');
+  const dish = { sections: [{ items: [{ ko: '김치', kind: 'dish' }] }] };
+  const note = { sections: [{ items: [{ ko: '※운영시간 안내※', kind: 'note' }] }] };
+  const dorm = { meals: { breakfast: dish, dinner: dish, snack: { sections: [] } } };
+  const staff = { meals: { breakfast: note, lunch: dish, dinner: dish } };
+  assert.deepEqual(compareMeals([dorm, staff]), ['breakfast', 'lunch', 'dinner']);
+  assert.deepEqual(compareMeals([undefined, staff]), ['lunch', 'dinner']);
+  assert.deepEqual(compareMeals([]), []);
+});
