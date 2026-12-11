@@ -12,7 +12,7 @@ const DEFAULT_SERVICE_HOURS = {
 const COPY = {
   ko: {
     brand: '아주대학교 식단', tools: '설정', done: '완료', now: '지금',
-    restaurant: '식당 선택', meal: '식사 선택', calendar: '날짜 선택', compare: '비교',
+    restaurant: '식당 선택', meal: '식사 선택', calendar: '날짜 선택', compare: '비교', otherWindows: '기타 코너',
     todayLabel: '오늘', tomorrowLabel: '내일', thisWeek: '이번 주', nextWeek: '다음 주', nextWeekHint: '밀어서 다음 주 →',
     refresh: '메뉴 새로고침', refreshing: '새로고침 중…', refreshOffline: '오프라인에서는 새로고침할 수 없어요. 인터넷에 연결한 뒤 다시 시도해 주세요.',
     offlineBanner: '오프라인 상태라 저장된 메뉴를 보여드려요.',
@@ -35,7 +35,7 @@ const COPY = {
   },
   cn: {
     brand: '亚洲大学食堂', tools: '设置', done: '完成', now: '现在',
-    restaurant: '选择食堂', meal: '选择餐次', calendar: '选择日期', compare: '对比',
+    restaurant: '选择食堂', meal: '选择餐次', calendar: '选择日期', compare: '对比', otherWindows: '其他窗口',
     todayLabel: '今天', tomorrowLabel: '明天', thisWeek: '本周', nextWeek: '下周', nextWeekHint: '左滑看下周 →',
     refresh: '刷新菜单', refreshing: '正在刷新…', refreshOffline: '当前离线，无法刷新。请联网后再试。',
     offlineBanner: '当前离线，显示的是已保存的菜单。',
@@ -167,6 +167,14 @@ function isClosedDay(restaurant, date) {
 function isUnpublishedDay(restaurant, date, today = getKstDate()) {
   return restaurant?.fetch_status === 'ok' && hasEmptyMeals(restaurant) && !isClosedDay(restaurant, date)
     && (restaurant.menu_status === 'not_published' || (validDate(date) && date >= today && restaurant.menu_status !== 'unavailable'));
+}
+const WINDOW_LETTER = /^([A-Z])\s*(?:코너|窗口)?$/i;
+function splitWindows(sections) {
+  const hasFood = section => section.items.some(item => !isNotice(item));
+  const lettered = sections.filter(section => WINDOW_LETTER.test(section.name_ko.trim()) && hasFood(section));
+  // Without A/B windows (e.g. a single dinner line), the first dish window stays the headline.
+  const primary = lettered.length ? lettered : sections.filter(hasFood).slice(0, 1);
+  return { primary, others: sections.filter(section => !primary.includes(section)) };
 }
 function compareMeals(restaurants) { return MEAL_ORDER.filter(meal => (restaurants || []).some(restaurant => availableMeals(restaurant).includes(meal))); }
 function availableMeals(restaurant) { return MEAL_ORDER.filter(key => restaurant?.meals?.[key]?.sections?.some(section => section.items?.some(item => !isNotice(item)))); }
@@ -408,23 +416,39 @@ function compareSection(info) {
       : unavailableMeal(restaurant, state.meal) ? copy().unavailableMeal(copy()[state.meal]) : copy().emptyService;
     card.append(el('p', 'compare-empty', empty));
   }
-  for (const item of sections) {
+  const { primary, others } = splitWindows(sections);
+  for (const item of primary) {
     const food = item.items.filter(entry => !isNotice(entry));
     const notes = item.items.filter(isNotice);
     const label = localized(item.name_ko, item.name_cn);
-    const letter = /^([A-Z])\s*(?:코너|窗口)?$/i.exec(item.name_ko.trim());
-    const row = el('div', `compare-row${letter ? '' : ' is-extra'}${food.length ? '' : ' is-note'}`);
+    const letter = WINDOW_LETTER.exec(item.name_ko.trim());
+    const row = el('div', 'compare-row');
     const badge = el('span', `compare-badge${letter ? '' : ' is-muted'}`, letter ? letter[1].toUpperCase() : [...label][0]?.toUpperCase() || '·');
     badge.setAttribute('aria-hidden', 'true');
     const body = el('div', 'compare-body');
-    if (!letter) body.append(el('p', 'compare-label', label));
-    else body.append(el('p', 'sr-only', label));
-    if (food.length) body.append(el('p', 'compare-main', localized(food[0].ko, food[0].cn)));
-    const rest = [...food.slice(1), ...(food.length ? [] : notes)].map(entry => localized(entry.ko, entry.cn));
-    if (rest.length) body.append(el('p', 'compare-sides', rest.join(' · ')));
-    if (food.length && notes.length) body.append(el('p', 'compare-notes', notes.map(entry => localized(entry.ko, entry.cn)).join(' ')));
+    body.append(el('p', letter ? 'sr-only' : 'compare-label', label));
+    body.append(el('p', 'compare-main', localized(food[0].ko, food[0].cn)));
+    if (food.length > 1) body.append(el('p', 'compare-sides', food.slice(1).map(entry => localized(entry.ko, entry.cn)).join(' · ')));
+    if (notes.length) body.append(el('p', 'compare-notes', notes.map(entry => localized(entry.ko, entry.cn)).join(' ')));
     row.append(badge, body);
     card.append(row);
+  }
+  if (others.length) {
+    // Every window besides the lettered ones shares one block, split by hairlines.
+    const group = el('div', 'compare-group');
+    const list = el('div', 'compare-group-list');
+    for (const item of others) {
+      const food = item.items.filter(entry => !isNotice(entry));
+      const notes = item.items.filter(isNotice);
+      const row = el('div', 'compare-sub');
+      const body = el('div', 'compare-sub-body');
+      body.append(el('p', 'compare-sub-main', (food.length ? food : notes).map(entry => localized(entry.ko, entry.cn)).join(food.length ? ' · ' : ' ')));
+      if (food.length && notes.length) body.append(el('p', 'compare-notes', notes.map(entry => localized(entry.ko, entry.cn)).join(' ')));
+      row.append(el('span', 'compare-sub-label', localized(item.name_ko, item.name_cn)), body);
+      list.append(row);
+    }
+    group.append(el('p', 'compare-group-title', copy().otherWindows), list);
+    card.append(group);
   }
   section.append(card);
   return section;
@@ -655,4 +679,4 @@ async function prepareOffline() {
 }
 
 if (typeof document !== 'undefined') document.addEventListener('DOMContentLoaded', init);
-if (typeof module !== 'undefined' && module.exports) module.exports = { compareMeals, getKstDate, getKstMinutes, buildSchedule, isNotice, isClosedDay, isUnpublishedDay, availableMeals, unavailableMeal, operatingNotices, validTranslation, resolveSection, stepDate, calendarMonths, stepCalendarMonth, serviceHours, selectDefaultMenu, initialSelection, dataFreshness, serviceStatus };
+if (typeof module !== 'undefined' && module.exports) module.exports = { splitWindows, compareMeals, getKstDate, getKstMinutes, buildSchedule, isNotice, isClosedDay, isUnpublishedDay, availableMeals, unavailableMeal, operatingNotices, validTranslation, resolveSection, stepDate, calendarMonths, stepCalendarMonth, serviceHours, selectDefaultMenu, initialSelection, dataFreshness, serviceStatus };

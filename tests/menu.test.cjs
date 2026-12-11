@@ -152,3 +152,15 @@ test('compare mode offers a meal when either cafeteria serves it, in meal order'
   assert.deepEqual(compareMeals([undefined, staff]), ['lunch', 'dinner']);
   assert.deepEqual(compareMeals([]), []);
 });
+
+test('compare mode keeps lettered windows as rows and groups the rest', () => {
+  const { splitWindows } = require('../menu.js');
+  const dish = ko => ({ ko, kind: 'dish' });
+  const section = (name_ko, items) => ({ name_ko, items });
+  const a = section('A 코너', [dish('닭개장')]), b = section('B 코너', [dish('국수')]);
+  const plus = section('plus 코너', [dish('스넥')]), diy = section('DIY샐러드', [{ ko: '★ 원하는 토핑 선택 가능 ★', kind: 'note' }]);
+  assert.deepEqual(splitWindows([a, plus, b, diy]), { primary: [a, b], others: [plus, diy] });
+  const dinner = section('석식', [dish('참치김치찌개')]);
+  assert.deepEqual(splitWindows([diy, dinner, plus]), { primary: [dinner], others: [diy, plus] });
+  assert.deepEqual(splitWindows([diy]), { primary: [], others: [diy] });
+});

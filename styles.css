@@ -265,8 +265,15 @@ a { color: var(--accent); text-decoration: none; }
 .compare-label { margin: 0 0 1px; color: var(--label-2); font-size: 13px; font-weight: 600; }
 .compare-main { margin: 0; font-size: 18px; line-height: 1.3; font-weight: 700; letter-spacing: -.01em; }
 .compare-sides { margin: 3px 0 0; color: var(--label-2); font-size: 14px; line-height: 1.45; }
-.compare-row.is-note .compare-sides { margin-top: 0; }
-.compare-row.is-extra .compare-main { font-size: 16px; font-weight: 600; }
+.compare-group { padding: 12px 0 14px; }
+.compare-row + .compare-group { border-top: .5px solid var(--separator); }
+.compare-group-title { margin: 0 0 8px; color: var(--label-2); font-size: 13px; font-weight: 600; }
+.compare-group-list { background: var(--fill); border-radius: 12px; padding: 0 12px; }
+.compare-sub { display: grid; grid-template-columns: 76px minmax(0, 1fr); column-gap: 10px; padding: 10px 0; }
+.compare-sub + .compare-sub { border-top: .5px solid var(--separator); }
+.compare-sub-label { color: var(--label-2); font-size: 13px; line-height: 1.5; overflow-wrap: anywhere; }
+.compare-sub-body { min-width: 0; }
+.compare-sub-main { margin: 0; font-size: 15px; line-height: 1.4; }
 .compare-notes { margin: 4px 0 0; color: var(--label-2); font-size: 12px; line-height: 1.45; }
 .compare-empty { margin: 0; padding: 14px 0; color: var(--label-2); font-size: 15px; }
 
