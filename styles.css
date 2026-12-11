@@ -305,6 +305,14 @@ a { color: var(--accent); text-decoration: none; }
 .compare-notes { margin: 4px 0 0; color: var(--label-2); font-size: 12px; line-height: 1.45; }
 .compare-empty { margin: 0; padding: 14px 0; color: var(--label-2); font-size: 15px; }
 
+.other-card { padding-bottom: 4px; }
+.other-sub { display: grid; grid-template-columns: 76px minmax(0, 1fr); column-gap: 12px; padding: 10px 0; }
+.other-sub + .other-sub { border-top: .5px solid var(--separator); }
+.other-sub-label { color: var(--label-2); font-size: 13px; line-height: 1.6; overflow-wrap: anywhere; }
+.other-sub-body { min-width: 0; }
+.other-sub-main { margin: 0; font-size: 16px; line-height: 1.4; }
+.other-sub-notes { margin: 4px 0 0; color: var(--label-2); font-size: 13px; line-height: 1.45; }
+
 .empty-card {
   background: var(--card); border-radius: var(--radius); padding: 36px 20px; text-align: center; box-shadow: var(--shadow);
   animation: card-in .38s var(--ease-out) both;

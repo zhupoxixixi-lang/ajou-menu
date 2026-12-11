@@ -456,6 +456,23 @@ function compareSection(info) {
   return section;
 }
 
+function otherWindowsCard(sections) {
+  // Every window besides A/B shares one card, split into cells by hairlines.
+  const card = el('article', 'corner-card other-card');
+  card.append(el('h3', 'corner-name', copy().otherWindows));
+  for (const section of sections) {
+    const food = section.items.filter(item => !isNotice(item));
+    const notes = section.items.filter(isNotice);
+    const row = el('div', 'other-sub');
+    const body = el('div', 'other-sub-body');
+    body.append(el('p', 'other-sub-main', (food.length ? food : notes).map(item => localized(item.ko, item.cn)).join(food.length ? ' · ' : ' ')));
+    if (food.length && notes.length) body.append(el('p', 'other-sub-notes', notes.map(item => localized(item.ko, item.cn)).join(' ')));
+    row.append(el('span', 'other-sub-label', localized(section.name_ko, section.name_cn)), body);
+    card.append(row);
+  }
+  return card;
+}
+
 function renderMenu() {
   const restaurant = currentRestaurant();
   const closedDay = isClosedDay(restaurant, state.date);
@@ -487,7 +504,9 @@ function renderMenu() {
   const key = `${state.date}|${state.compare ? 'compare' : state.restaurantId}|${state.meal}|${state.lang}`;
   const list = $('menuList');
   list.classList.toggle('is-compare', state.compare);
-  list.replaceChildren(...(state.compare ? RESTAURANTS.map(compareSection) : sections.map(cornerCard)));
+  const split = splitWindows(sections);
+  const cards = [...split.primary.map(cornerCard), ...(split.others.length ? [otherWindowsCard(split.others)] : [])];
+  list.replaceChildren(...(state.compare ? RESTAURANTS.map(compareSection) : cards));
   if (key !== lastContentKey) {
     list.classList.remove('is-entering', 'from-left', 'from-right');
     void list.offsetWidth;
