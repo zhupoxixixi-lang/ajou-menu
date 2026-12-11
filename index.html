@@ -22,13 +22,13 @@
   <meta property="og:image:height" content="630">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="canonical" href="https://zhupoxixixi-lang.github.io/ajou-menu/">
-  <script>try{var l=new URLSearchParams(location.search).get('lang')||localStorage.getItem('menuLang');if(l==='cn')document.documentElement.lang='zh-CN';}catch(e){}</script>
-  <link rel="icon" type="image/svg+xml" href="favicon.svg?v=20261212-compare-group">
-  <link rel="apple-touch-icon" href="apple-touch-icon.png?v=20261212-compare-group">
-  <link rel="manifest" href="manifest.webmanifest?v=20261212-compare-group">
-  <link rel="stylesheet" href="styles.css?v=20261212-compare-group">
-  <script defer src="menu-data.js?v=20261212-compare-group"></script>
-  <script defer src="menu.js?v=20261212-compare-group"></script>
+  <script>try{var l=new URLSearchParams(location.search).get('lang')||localStorage.getItem('menuLang');if(l==='cn')document.documentElement.lang='zh-CN';var m=localStorage.getItem('menuTheme');if(m==='light'||m==='dark'){document.documentElement.dataset.theme=m;document.querySelectorAll('meta[name=theme-color]').forEach(function(e){e.content=m==='dark'?'#000000':'#f2f2f7';});}}catch(e){}</script>
+  <link rel="icon" type="image/svg+xml" href="favicon.svg?v=20261212-theme">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png?v=20261212-theme">
+  <link rel="manifest" href="manifest.webmanifest?v=20261212-theme">
+  <link rel="stylesheet" href="styles.css?v=20261212-theme">
+  <script defer src="menu-data.js?v=20261212-theme"></script>
+  <script defer src="menu.js?v=20261212-theme"></script>
 </head>
 <body>
   <a class="skip-link" href="#menuList" id="skipLink">메뉴로 바로가기</a>
@@ -94,6 +94,8 @@
         <a class="group-row" href="https://github.com/zhupoxixixi-lang/ajou-menu" target="_blank" rel="noopener noreferrer"><span class="row-icon gray"><span data-icon="github"></span></span><span class="row-label">GitHub</span><span class="row-chevron" data-icon="right"></span></a>
       </div>
       <p id="refreshStatus" class="group-footer" role="status" aria-live="polite" hidden></p>
+      <h3 class="group-header" id="themeTitle">외관</h3>
+      <div class="group theme-group"><div class="segmented" id="themeTabs" role="tablist" aria-labelledby="themeTitle"></div></div>
       <section id="operatingSection" hidden>
         <h3 class="group-header" id="operatingTitle"></h3>
         <div class="group text-group" id="operatingDetails"></div>

@@ -13,6 +13,7 @@ const COPY = {
   ko: {
     brand: '아주대학교 식단', tools: '설정', done: '완료', now: '지금',
     restaurant: '식당 선택', meal: '식사 선택', calendar: '날짜 선택', compare: '비교', otherWindows: '기타 코너',
+    appearance: '화면 모드', themeSystem: '시스템', themeLight: '라이트', themeDark: '다크',
     todayLabel: '오늘', tomorrowLabel: '내일', thisWeek: '이번 주', nextWeek: '다음 주', nextWeekHint: '밀어서 다음 주 →',
     refresh: '메뉴 새로고침', refreshing: '새로고침 중…', refreshOffline: '오프라인에서는 새로고침할 수 없어요. 인터넷에 연결한 뒤 다시 시도해 주세요.',
     offlineBanner: '오프라인 상태라 저장된 메뉴를 보여드려요.',
@@ -36,6 +37,7 @@ const COPY = {
   cn: {
     brand: '亚洲大学食堂', tools: '设置', done: '完成', now: '现在',
     restaurant: '选择食堂', meal: '选择餐次', calendar: '选择日期', compare: '对比', otherWindows: '其他窗口',
+    appearance: '外观', themeSystem: '跟随系统', themeLight: '浅色', themeDark: '深色',
     todayLabel: '今天', tomorrowLabel: '明天', thisWeek: '本周', nextWeek: '下周', nextWeekHint: '左滑看下周 →',
     refresh: '刷新菜单', refreshing: '正在刷新…', refreshOffline: '当前离线，无法刷新。请联网后再试。',
     offlineBanner: '当前离线，显示的是已保存的菜单。',
@@ -513,7 +515,30 @@ function renderMenu() {
   $('nowButton').hidden = state.automatic || !data;
 }
 
+const THEMES = ['system', 'light', 'dark'];
+const THEME_COLORS = { light: '#f2f2f7', dark: '#000000' };
+function applyTheme(theme) {
+  const root = document.documentElement;
+  if (theme === 'system') delete root.dataset.theme;
+  else root.dataset.theme = theme;
+  // Forced themes paint the browser bar in that theme; "system" restores the per-scheme colors.
+  for (const meta of document.querySelectorAll('meta[name="theme-color"]')) {
+    const scheme = /dark/.test(meta.media) ? 'dark' : 'light';
+    meta.content = THEME_COLORS[theme === 'system' ? scheme : theme];
+  }
+}
+function chooseTheme(theme) {
+  if (theme === state.theme) return;
+  haptic();
+  state.theme = theme;
+  storageWrite('menuTheme', theme);
+  applyTheme(theme);
+  renderSettings();
+}
+
 function renderSettings() {
+  segmented($('themeTabs'), THEMES.map(theme => ({ value: theme, label: copy()[`theme${theme[0].toUpperCase()}${theme.slice(1)}`] })), state.theme, chooseTheme);
+  $('themeTitle').textContent = copy().appearance;
   const shown = state.compare ? RESTAURANTS : [restaurantInfo()];
   const groups = shown.map(info => ({ info, notes: isClosedDay(restaurantOn(state.date, info.id), state.date) ? [] : operatingNotices(restaurantOn(state.date, info.id)) })).filter(group => group.notes.length);
   const notes = groups.flatMap(group => group.notes);
@@ -610,7 +635,9 @@ function init() {
   const saved = storageRead('menuRestaurant');
   if (!params.has('restaurant') && (saved === 'compare' || RESTAURANTS.some(info => info.id === Number(saved)))) params.set('restaurant', saved);
   const compare = params.get('restaurant') === 'compare';
-  state = { ...initialSelection(data, params), compare, lang: language === 'cn' ? 'cn' : 'ko' };
+  const savedTheme = storageRead('menuTheme');
+  state = { ...initialSelection(data, params), compare, lang: language === 'cn' ? 'cn' : 'ko', theme: THEMES.includes(savedTheme) ? savedTheme : 'system' };
+  applyTheme(state.theme);
   for (const node of document.querySelectorAll('[data-icon]')) node.replaceChildren(icon(node.dataset.icon));
   $('langToggle').addEventListener('click', () => {
     state.lang = isChinese() ? 'ko' : 'cn';

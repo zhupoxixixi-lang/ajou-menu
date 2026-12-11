@@ -34,8 +34,36 @@
   --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Hiragino Sans GB", "Apple SD Gothic Neo", "Microsoft YaHei", "Malgun Gothic", "Noto Sans SC", "Noto Sans KR", "Segoe UI", sans-serif;
   --font-display: -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
 }
+/* Appearance: follow the system unless the viewer picks light or dark in settings. */
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #000000;
+  --card: #1c1c1e;
+  --card-pressed: #2c2c2e;
+  --fill: rgba(118, 118, 128, .24);
+  --fill-strong: rgba(118, 118, 128, .32);
+  --thumb: #636366;
+  --label: #ffffff;
+  --label-2: rgba(235, 235, 245, .62);
+  --label-3: rgba(235, 235, 245, .3);
+  --separator: rgba(84, 84, 88, .55);
+  --accent: #0a84ff;
+  --accent-soft: rgba(10, 132, 255, .2);
+  --green: #30d158;
+  --green-soft: rgba(48, 209, 88, .18);
+  --orange: #ff9f0a;
+  --orange-soft: rgba(255, 159, 10, .18);
+  --red: #ff453a;
+  --gray-soft: rgba(142, 142, 147, .22);
+  --warn-bg: rgba(255, 214, 10, .14);
+  --warn-text: #ffd60a;
+  --bar: rgba(0, 0, 0, .78);
+  --shadow: none;
+  --thumb-shadow: 0 3px 8px rgba(0, 0, 0, .3);
+}
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme="light"]) {
     --bg: #000000;
     --card: #1c1c1e;
     --card-pressed: #2c2c2e;
@@ -322,6 +350,7 @@ a { color: var(--accent); text-decoration: none; }
 .row-label { flex: 1; font-size: 17px; }
 .row-chevron { color: var(--label-3); font-size: 15px; }
 .group-header { margin: 24px 16px 6px; font-size: 13px; font-weight: 400; color: var(--label-2); text-transform: uppercase; letter-spacing: .02em; }
+.theme-group { padding: 8px; }
 .group-footer { margin: 8px 16px 0; font-size: 13px; color: var(--label-2); line-height: 1.5; }
 .text-group { padding: 6px 16px; }
 .text-group p { margin: 0; padding: 8px 0; font-size: 15px; }
