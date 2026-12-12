@@ -16,7 +16,7 @@ const COPY = {
     whereToEat: '어디서 먹을까', thisWeek: '이번 주', nextWeek: '다음 주', switchRestaurant: '식당 바꾸기',
     todayLabel: '오늘', tomorrowLabel: '내일',
     breakfast: '아침', lunch: '점심', dinner: '저녁', snack: '분식',
-    windowName: letter => `${letter} 코너`, others: '기타', windowsLabel: '코너 선택',
+    windowName: letter => `${letter} 코너`, others: '기타', windowsLabel: '코너 선택', prevWindow: '이전 코너', nextWindow: '다음 코너',
     servingLeft: rest => `운영 중 · ${rest} 남음`, startsIn: (wait, range) => `${wait} 후 시작 · ${range}`,
     endedAt: range => `운영 종료 · ${range}`, previewAt: range => `예정 · ${range}`,
     hours: h => `${h}시간`, minutes: m => `${m}분`,
@@ -43,7 +43,7 @@ const COPY = {
     whereToEat: '去哪边吃', thisWeek: '本周', nextWeek: '下周', switchRestaurant: '切换食堂',
     todayLabel: '今天', tomorrowLabel: '明天',
     breakfast: '早餐', lunch: '午餐', dinner: '晚餐', snack: '小吃',
-    windowName: letter => `${letter} 窗口`, others: '其他', windowsLabel: '选择窗口',
+    windowName: letter => `${letter} 窗口`, others: '其他', windowsLabel: '选择窗口', prevWindow: '上一个窗口', nextWindow: '下一个窗口',
     servingLeft: rest => `供餐中 · 还剩 ${rest}`, startsIn: (wait, range) => `${wait}后开始 · ${range}`,
     endedAt: range => `已结束 · ${range}`, previewAt: range => `预告 · ${range}`,
     hours: h => `${h} 小时`, minutes: m => `${m} 分`,
@@ -68,6 +68,7 @@ const COPY = {
 const ICONS = {
   refresh: '<path d="M20 7v5h-5M4 17v-5h5M5.5 7a7 7 0 0 1 11.7-2L20 8M4 16l2.8 3A7 7 0 0 0 18.5 17"/>',
   right: '<path d="m10 6 6 6-6 6"/>',
+  left: '<path d="m14 6-6 6 6 6"/>',
   external: '<path d="M14 3h7v7m0-7L10 14M10 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-5"/>',
   copy: '<rect x="8" y="8" width="13" height="13" rx="2.5"/><path d="M16 8V5.5A2.5 2.5 0 0 0 13.5 3h-8A2.5 2.5 0 0 0 3 5.5v8A2.5 2.5 0 0 0 5.5 16H8"/>',
   more: '<circle cx="5" cy="12" r="1.4" fill="currentColor"/><circle cx="12" cy="12" r="1.4" fill="currentColor"/><circle cx="19" cy="12" r="1.4" fill="currentColor"/>',
@@ -219,6 +220,7 @@ const VIEWS = ['now', 'compare', 'week', 'day'];
 const THEMES = ['system', 'light', 'dark'];
 const THEME_COLORS = { light: '#ffffff', dark: '#000000' };
 const OTHERS_KEY = '__others';
+const LAST_KEY = '__last';
 const $ = id => document.getElementById(id);
 const el = (tag, className, text) => { const node = document.createElement(tag); if (className) node.className = className; if (text != null) node.textContent = text; return node; };
 const copy = () => COPY[state.lang];
@@ -293,17 +295,17 @@ function switchView(view) {
   renderViews();
   window.scrollTo({ top: 0 });
 }
-function stepMeal(direction) {
+function stepMeal(direction, windowKey) {
   const meals = mealsFor(state.date, state.restaurantId);
   const index = meals.indexOf(state.meal);
   const target = index < 0 ? meals[direction > 0 ? 0 : meals.length - 1] : meals[index + direction];
-  if (target) { chooseMeal(target, direction); return; }
+  if (target) { haptic(); setSelection({ automatic: false, meal: target, windowKey }, direction); return; }
   const date = stepDate(schedule, state.date, direction);
   if (date === state.date) return;
   const week = schedule.weeks.find(item => item.dates.includes(date));
   const next = mealsFor(date, state.restaurantId);
   haptic();
-  setSelection({ automatic: false, week: week.key, date, meal: next.length ? next[direction > 0 ? 0 : next.length - 1] : state.meal, windowKey: null }, direction);
+  setSelection({ automatic: false, week: week.key, date, meal: next.length ? next[direction > 0 ? 0 : next.length - 1] : state.meal, windowKey }, direction);
 }
 function refreshAutomaticSelection(force = false) {
   const now = new Date();
@@ -372,66 +374,87 @@ function segmented(container, options, selected, onChoose) {
   if (!reusable) container.replaceChildren(...nodes);
 }
 
-function renderNow() {
-  const restaurant = restaurantOn(state.date, state.restaurantId);
-  const tabs = windowTabs(restaurant, state.meal, state.date);
-  const current = tabs.find(tab => tab.key === state.windowKey) || tabs[0];
-  $('nowMeta').textContent = `${dayLabel(state.date)} · ${copy()[state.meal] || ''}`;
-
-  const hero = $('nowHero');
+function cardContent(tab) {
   const nodes = [];
-  if (current?.section) {
-    const dish = heroDish(current.section);
-    nodes.push(el('p', 'hero-label', current.label));
-    const main = el('h1', 'hero-main', dish.main); main.id = 'nowMain'; nodes.push(main);
+  if (tab.section) {
+    const dish = heroDish(tab.section);
+    const main = el('h1', 'card-main', dish.main); main.id = 'nowMain';
+    nodes.push(main);
     if (dish.items.length) {
-      // One dish per line, so every side reads at the same size and edge.
       const list = el('ul', 'hero-list');
       list.append(...dish.items.map(text => el('li', '', text)));
       nodes.push(list);
     }
     if (dish.notes) nodes.push(el('p', 'hero-notes', dish.notes));
-  } else if (current?.others) {
-    const heading = el('h1', 'sr-only', copy().others); heading.id = 'nowMain'; nodes.push(heading);
-    const list = el('div', 'other-list');
-    for (const section of current.others) {
-      const dish = heroDish(section);
-      const row = el('div', 'other-row');
-      const items = el('ul', 'other-items');
-      items.append(...[dish.main, ...dish.items].map(text => el('li', '', text)));
-      row.append(el('p', 'other-name', localized(section.name_ko, section.name_cn)), items);
-      list.append(row);
-    }
-    nodes.push(list);
-  } else {
-    const closed = isClosedDay(restaurant, state.date);
-    const unpublished = isUnpublishedDay(restaurant, state.date);
-    const unavailable = unavailableMeal(restaurant, state.meal);
-    const title = el('h1', 'hero-empty', closed ? copy().holidayClosed : unpublished ? copy().notPublished : unavailable ? copy().unavailableMeal(copy()[state.meal]) : copy().empty);
-    title.id = 'nowMain';
-    nodes.push(title, el('p', 'hero-empty-text', closed ? copy().closedDescription : unpublished ? copy().notPublishedDescription : unavailable ? copy().unavailableDescription : copy().emptyDescription));
+    return nodes;
   }
-  hero.replaceChildren(...nodes);
+  const heading = el('h1', 'sr-only', copy().others); heading.id = 'nowMain';
+  nodes.push(heading);
+  for (const section of tab.others) {
+    const dish = heroDish(section);
+    const row = el('div', 'other-row');
+    const items = el('ul', 'other-items');
+    items.append(...[dish.main, ...dish.items].map(text => el('li', '', text)));
+    row.append(el('p', 'other-name', localized(section.name_ko, section.name_cn)), items);
+    nodes.push(row);
+  }
+  return nodes;
+}
+
+function emptyContent(restaurant) {
+  const closed = isClosedDay(restaurant, state.date);
+  const unpublished = isUnpublishedDay(restaurant, state.date);
+  const unavailable = unavailableMeal(restaurant, state.meal);
+  const title = el('h1', 'hero-empty', closed ? copy().holidayClosed : unpublished ? copy().notPublished : unavailable ? copy().unavailableMeal(copy()[state.meal]) : copy().empty);
+  title.id = 'nowMain';
+  return [title, el('p', 'hero-empty-text', closed ? copy().closedDescription : unpublished ? copy().notPublishedDescription : unavailable ? copy().unavailableDescription : copy().emptyDescription)];
+}
+
+function currentTabs() {
+  const restaurant = restaurantOn(state.date, state.restaurantId);
+  const tabs = windowTabs(restaurant, state.meal, state.date);
+  if (state.windowKey === LAST_KEY) state.windowKey = tabs.length ? tabs[tabs.length - 1].key : null;
+  const index = Math.max(0, tabs.findIndex(tab => tab.key === state.windowKey));
+  return { restaurant, tabs, index };
+}
+
+function renderNow() {
+  const { restaurant, tabs, index } = currentTabs();
+  const current = tabs[index];
+  $('nowMeta').textContent = `${dayLabel(state.date)} · ${copy()[state.meal] || ''}`;
+
+  const card = el('article', 'stack-card');
+  card.id = 'frontCard';
+  if (current) {
+    const head = el('div', 'card-head');
+    head.append(el('span', 'card-label', current.label));
+    if (tabs.length > 1) head.append(el('span', 'card-count', `${index + 1} / ${tabs.length}`));
+    card.append(head, ...cardContent(current));
+  } else card.append(...emptyContent(restaurant));
+  const peeks = Math.min(2, Math.max(0, tabs.length - 1 - index));
+  const layers = [];
+  for (let depth = peeks; depth >= 1; depth--) { const peek = el('div', `stack-peek peek-${depth}`); peek.setAttribute('aria-hidden', 'true'); layers.push(peek); }
+  const stack = $('cardStack');
+  stack.replaceChildren(...layers, card);
+  stack.classList.toggle('has-peeks', peeks > 0);
+
   const key = `${state.date}|${state.restaurantId}|${state.meal}|${current?.key || ''}|${state.lang}`;
   if (key !== lastHeroKey) {
-    hero.classList.remove('is-entering', 'from-left', 'from-right');
-    void hero.offsetWidth;
-    hero.classList.add('is-entering');
-    if (pendingDirection) hero.classList.add(pendingDirection > 0 ? 'from-right' : 'from-left');
+    card.classList.add('is-entering', pendingDirection < 0 ? 'from-left' : 'from-back');
     lastHeroKey = key;
   }
   pendingDirection = 0;
 
-  $('nowProgress').hidden = !tabs.length;
+  $('nowStatusLine').hidden = !tabs.length;
   if (tabs.length) {
-    const line = serviceLine(restaurant, state.restaurantId, state.date, state.meal, tabs[0].section || current.others?.[0]);
+    const line = serviceLine(restaurant, state.restaurantId, state.date, state.meal, tabs[0].section || tabs[0].others[0]);
     $('nowStatus').textContent = line.text;
-    $('progressFill').style.width = `${Math.max(0, Math.min(100, line.pct))}%`;
-    $('progressFill').classList.toggle('is-live', !!line.live);
+    $('liveDot').classList.toggle('is-live', !!line.live);
   }
-  $('windowTabs').hidden = tabs.length < 2;
-  $('windowTabs').setAttribute('aria-label', copy().windowsLabel);
-  segmented($('windowTabs'), tabs.map(tab => ({ value: tab.key, label: tab.label })), current?.key, value => { haptic(); state.windowKey = value; renderNow(); });
+  $('stackNav').hidden = tabs.length < 2;
+  $('stackDots').replaceChildren(...tabs.map((tab, i) => el('span', i === index ? 'is-on' : '')));
+  $('prevCard').setAttribute('aria-label', copy().prevWindow);
+  $('nextCard').setAttribute('aria-label', copy().nextWindow);
 
   let message = '';
   if (!restaurant && state.date) message = state.date > schedule.today ? copy().futureMissing : copy().missing;
@@ -444,6 +467,61 @@ function renderNow() {
   $('shareButton').disabled = !menuSections(restaurant, state.meal).length || isClosedDay(restaurant, state.date);
   $('nowButton').hidden = state.automatic || !data;
   $('placeLabel').textContent = nameOf(state.restaurantId);
+}
+
+/* Swiping walks through every window of the day: past the last window it moves to the next meal. */
+function stepCard(direction) {
+  const { tabs, index } = currentTabs();
+  const target = tabs[index + direction];
+  if (target) { haptic(); setSelection({ windowKey: target.key }, direction); return; }
+  stepMeal(direction, direction < 0 ? LAST_KEY : null);
+}
+function flyCard(card, direction) {
+  if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) { stepCard(direction); return; }
+  card.classList.remove('is-dragging');
+  card.style.transform = '';
+  card.classList.add(direction > 0 ? 'fly-left' : 'fly-right');
+  let done = false;
+  const finish = () => { if (done) return; done = true; stepCard(direction); };
+  card.addEventListener('transitionend', finish, { once: true });
+  setTimeout(finish, 320);
+}
+function observeStack() {
+  const stack = $('cardStack');
+  let drag = null;
+  stack.addEventListener('pointerdown', event => {
+    const card = event.target.closest('.stack-card');
+    if (!card || $('stackNav').hidden || (event.pointerType === 'mouse' && event.button !== 0)) return;
+    drag = { card, x: event.clientX, y: event.clientY, time: Date.now(), active: false, id: event.pointerId };
+  });
+  stack.addEventListener('pointermove', event => {
+    if (!drag || event.pointerId !== drag.id) return;
+    const dx = event.clientX - drag.x, dy = event.clientY - drag.y;
+    if (!drag.active) {
+      if (Math.abs(dy) > 10 && Math.abs(dy) > Math.abs(dx)) { drag = null; return; }
+      if (Math.abs(dx) < 8) return;
+      drag.active = true;
+      drag.card.classList.add('is-dragging');
+      drag.card.setPointerCapture?.(event.pointerId);
+    }
+    drag.card.style.transform = `translate3d(${dx}px, 0, 0) rotate(${dx / 28}deg)`;
+  });
+  const release = event => {
+    if (!drag || event.pointerId !== drag.id) return;
+    const { card, active } = drag;
+    const dx = event.clientX - drag.x;
+    const fast = Math.abs(dx) / Math.max(1, Date.now() - drag.time) > 0.5;
+    drag = null;
+    if (!active) return;
+    if (Math.abs(dx) > 90 || (fast && Math.abs(dx) > 40)) { flyCard(card, dx < 0 ? 1 : -1); return; }
+    card.classList.remove('is-dragging');
+    card.style.transform = '';
+  };
+  stack.addEventListener('pointerup', release);
+  stack.addEventListener('pointercancel', release);
+  stack.addEventListener('click', event => { if (event.target.closest('.stack-peek')) flyCard($('frontCard'), 1); });
+  $('nextCard').addEventListener('click', () => flyCard($('frontCard'), 1));
+  $('prevCard').addEventListener('click', () => stepCard(-1));
 }
 
 function choiceButton({ name, aside, main, sides, selected, disabled, small, onClick }) {
@@ -601,23 +679,6 @@ async function copyMenu() {
   catch { $('copyText').value = text; openSheet('copyDialog'); $('copyText').focus(); $('copyText').select(); }
 }
 
-function observeSwipes() {
-  let start = null;
-  const panel = $('view-now');
-  panel.addEventListener('touchstart', event => {
-    if (event.touches.length !== 1 || event.target.closest('#windowTabs')) { start = null; return; }
-    const touch = event.touches[0];
-    start = { x: touch.clientX, y: touch.clientY, time: Date.now() };
-  }, { passive: true });
-  panel.addEventListener('touchend', event => {
-    if (!start) return;
-    const touch = event.changedTouches[0];
-    const dx = touch.clientX - start.x, dy = touch.clientY - start.y;
-    const quick = Date.now() - start.time < 700;
-    start = null;
-    if (quick && Math.abs(dx) > 64 && Math.abs(dx) > Math.abs(dy) * 1.6) stepMeal(dx < 0 ? 1 : -1);
-  }, { passive: true });
-}
 function clearRetiredAppearance() {
   // The glass and custom-background settings were retired; free what they stored on this device.
   try { localStorage.removeItem('menuGlassStyle'); localStorage.removeItem('menuBackgroundStyle'); } catch { /* optional */ }
@@ -677,7 +738,7 @@ function init() {
   }
   document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshAutomaticSelection(); });
   setInterval(refreshAutomaticSelection, 30000);
-  observeSwipes();
+  observeStack();
   renderAll();
   prepareOffline();
 }
