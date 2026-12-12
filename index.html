@@ -23,12 +23,12 @@
   <meta name="twitter:card" content="summary_large_image">
   <link rel="canonical" href="https://zhupoxixixi-lang.github.io/ajou-menu/">
   <script>try{var l=new URLSearchParams(location.search).get('lang')||localStorage.getItem('menuLang');if(l==='cn')document.documentElement.lang='zh-CN';var m=localStorage.getItem('menuTheme');if(m==='light'||m==='dark'){document.documentElement.dataset.theme=m;document.querySelectorAll('meta[name=theme-color]').forEach(function(e){e.content=m==='dark'?'#000000':'#ffffff';});}}catch(e){}</script>
-  <link rel="icon" type="image/svg+xml" href="favicon.svg?v=20261213-stack">
-  <link rel="apple-touch-icon" href="apple-touch-icon.png?v=20261213-stack">
-  <link rel="manifest" href="manifest.webmanifest?v=20261213-stack">
-  <link rel="stylesheet" href="styles.css?v=20261213-stack">
-  <script defer src="menu-data.js?v=20261213-stack"></script>
-  <script defer src="menu.js?v=20261213-stack"></script>
+  <link rel="icon" type="image/svg+xml" href="favicon.svg?v=20261213-revert">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png?v=20261213-revert">
+  <link rel="manifest" href="manifest.webmanifest?v=20261213-revert">
+  <link rel="stylesheet" href="styles.css?v=20261213-revert">
+  <script defer src="menu-data.js?v=20261213-revert"></script>
+  <script defer src="menu.js?v=20261213-revert"></script>
 </head>
 <body>
   <a class="skip-link" href="#views" id="skipLink">메뉴로 바로가기</a>
@@ -50,14 +50,13 @@
 
     <section class="view view-now" id="view-now" aria-labelledby="nowMain">
       <p class="meta" id="nowMeta"></p>
-      <p class="live-line" id="nowStatusLine"><span class="live-dot" id="liveDot"></span><span id="nowStatus"></span></p>
+      <div class="hero" id="nowHero"></div>
       <p class="note" id="restaurantStatus" role="status" hidden></p>
-      <div class="stack" id="cardStack"></div>
-      <div class="stack-nav" id="stackNav">
-        <button class="icon-button ghost tap" id="prevCard" type="button"><span data-icon="left"></span></button>
-        <div class="stack-dots" id="stackDots" aria-hidden="true"></div>
-        <button class="icon-button ghost tap" id="nextCard" type="button"><span data-icon="right"></span></button>
+      <div class="progress" id="nowProgress">
+        <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+        <p class="progress-text" id="nowStatus"></p>
       </div>
+      <div class="segmented pill" id="windowTabs" role="tablist"></div>
     </section>
 
     <section class="view" id="view-compare" aria-labelledby="compareTitle" hidden>
