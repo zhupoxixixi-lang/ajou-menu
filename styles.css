@@ -108,8 +108,8 @@ a { color: var(--ink); text-decoration: none; }
 @keyframes hero-in { from { opacity: 0; transform: translate3d(var(--enter-x, 0), 12px, 0); } }
 .hero-label { margin: 0 0 10px; color: var(--ink-2); font-size: 15px; }
 .hero-main { margin: 0; font-size: 44px; line-height: 1.15; font-weight: 800; letter-spacing: -.02em; overflow-wrap: anywhere; }
-.hero-list { list-style: none; margin: 20px 0 0; padding: 0; border-top: 1px solid var(--line); }
-.hero-list li { padding: 12px 0; border-bottom: 1px solid var(--line); font-size: 19px; line-height: 1.4; font-weight: 500; overflow-wrap: anywhere; }
+.hero-list { list-style: none; margin: 18px 0 0; padding: 0; }
+.hero-list li { padding: 7px 0; font-size: 19px; line-height: 1.4; font-weight: 500; overflow-wrap: anywhere; }
 .hero-notes { margin: 12px 0 0; color: var(--ink-2); font-size: 14px; line-height: 1.5; }
 .hero-empty { margin: 0; color: var(--ink-2); font-size: 36px; line-height: 1.2; font-weight: 800; letter-spacing: -.02em; }
 .hero-empty-text { margin: 12px 0 0; color: var(--ink-2); font-size: 16px; }
