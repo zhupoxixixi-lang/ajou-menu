@@ -352,7 +352,7 @@ function windowTabs(restaurant, meal, date) {
 function heroDish(section) {
   const food = section.items.filter(item => !isNotice(item));
   const notes = section.items.filter(isNotice);
-  return { main: food.length ? itemText(food[0]) : notes.map(itemText).join(' '), sides: food.slice(1).map(itemText).join(' · '), notes: food.length ? notes.map(itemText).join(' ') : '' };
+  return { main: food.length ? itemText(food[0]) : notes.map(itemText).join(' '), items: food.slice(1).map(itemText), sides: food.slice(1).map(itemText).join(' · '), notes: food.length ? notes.map(itemText).join(' ') : '' };
 }
 
 function segmented(container, options, selected, onChoose) {
@@ -384,7 +384,12 @@ function renderNow() {
     const dish = heroDish(current.section);
     nodes.push(el('p', 'hero-label', current.label));
     const main = el('h1', 'hero-main', dish.main); main.id = 'nowMain'; nodes.push(main);
-    if (dish.sides) nodes.push(el('p', 'hero-sides', dish.sides));
+    if (dish.items.length) {
+      // One dish per line, so every side reads at the same size and edge.
+      const list = el('ul', 'hero-list');
+      list.append(...dish.items.map(text => el('li', '', text)));
+      nodes.push(list);
+    }
     if (dish.notes) nodes.push(el('p', 'hero-notes', dish.notes));
   } else if (current?.others) {
     const heading = el('h1', 'sr-only', copy().others); heading.id = 'nowMain'; nodes.push(heading);
@@ -392,7 +397,9 @@ function renderNow() {
     for (const section of current.others) {
       const dish = heroDish(section);
       const row = el('div', 'other-row');
-      row.append(el('p', 'other-name', localized(section.name_ko, section.name_cn)), el('p', 'other-main', [dish.main, dish.sides].filter(Boolean).join(' · ')));
+      const items = el('ul', 'other-items');
+      items.append(...[dish.main, ...dish.items].map(text => el('li', '', text)));
+      row.append(el('p', 'other-name', localized(section.name_ko, section.name_cn)), items);
       list.append(row);
     }
     nodes.push(list);
@@ -564,7 +571,7 @@ function renderText() {
   document.title = `${copy().brand} · Ajou Menu`;
   const text = { skipLink: 'skip', toolsTitle: 'tools', refreshLabel: 'refresh', sourceLabel: 'source', toolsDone: 'done', copyDone: 'done', copyTitle: 'share', copyHint: 'copyHint', disclaimer: 'disclaimer', footerNotice: 'footer', nowLabel: 'now' };
   for (const [id, name] of Object.entries(text)) $(id).textContent = copy()[name];
-  for (const node of document.querySelectorAll('[data-label]')) node.textContent = copy()[node.dataset.label];
+  for (const node of document.querySelectorAll('[data-label]')) { node.textContent = copy()[node.dataset.label]; node.closest('button')?.setAttribute('aria-label', node.textContent); }
   if (!$('refreshStatus').hidden) showStatus('refreshStatus', copy().refreshOffline);
   $('languageLabel').textContent = isChinese() ? '한' : '中';
   $('langToggle').setAttribute('aria-label', isChinese() ? '한국어로 전환' : '切换到中文');
