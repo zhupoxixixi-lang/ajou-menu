@@ -164,3 +164,15 @@ test('compare mode keeps lettered windows as rows and groups the rest', () => {
   assert.deepEqual(splitWindows([diy, dinner, plus]), { primary: [dinner], others: [diy, plus] });
   assert.deepEqual(splitWindows([diy]), { primary: [], others: [diy] });
 });
+
+test('vacation notices are not dishes and automatic selection skips the meal they cancel', () => {
+  assert.equal(isNotice({ ko: '방학 기간 중 석식은 운영하지 않음을 안내드립니다.', kind: 'dish' }), true);
+  assert.equal(isNotice({ ko: '★ 천원의 아침밥 운영 종료되었습니다 ★', kind: 'dish' }), true);
+  const meals = dinner => ({ breakfast: { sections: [] }, lunch: { sections: [{ name_ko: '메인', items: [{ ko: '순대국밥', kind: 'dish' }] }] }, dinner: { sections: [{ name_ko: '메인', items: [{ ko: dinner, kind: 'dish' }] }] }, snack: { sections: [] } });
+  const day = dinner => ({ restaurants: [{ id: 221904, fetch_status: 'ok', meals: meals(dinner) }] });
+  const at = value => new Date(`${value}+09:00`);
+  const vacation = { days: { '2026-12-22': day('방학 기간 중 석식은 운영하지 않음을 안내드립니다.'), '2026-12-23': day('방학 기간 중 석식은 운영하지 않음을 안내드립니다.') } };
+  const next = selectDefaultMenu(vacation, 221904, at('2026-12-22T15:00:00'));
+  assert.deepEqual([next.date, next.meal], ['2026-12-23', 'lunch']);
+  assert.equal(selectDefaultMenu({ days: { '2026-12-22': day('김치볶음밥') } }, 221904, at('2026-12-22T15:00:00')).meal, 'dinner');
+});

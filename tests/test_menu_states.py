@@ -135,6 +135,30 @@ class MenuStateTests(unittest.TestCase):
         self.assertTrue(fetcher.has_dishes(value))
         self.assertEqual(value['meals']['lunch']['sections'][0]['items'][-1]['kind'], 'note')
 
+    def test_vacation_sentence_closes_the_meal_instead_of_becoming_a_dish(self):
+        # Published by the school on 2026-12-22.
+        html = ('<div class="b-menu-day lunch"><pre>순대국밥\n매콤 닭볶음</pre></div>'
+                '<div class="b-menu-day dinner"><pre>방학 기간 중 석식은 운영하지 않음을 안내드립니다.</pre></div>')
+        with patch.object(fetcher._SESSION, 'get', return_value=response(html)):
+            value = fetcher.fetch_menu('2026-12-22', 221904)
+        self.assertEqual(value['meals']['dinner']['sections'][0]['items'][0]['kind'], 'note')
+        self.assertIsNone(value['service_hours']['dinner'])
+        self.assertEqual(value['service_hours']['lunch']['start'], '11:00')
+
+    def test_ended_breakfast_programme_is_a_notice_and_breakfast_stays_open(self):
+        html = '<div class="b-menu-day breakfast"><pre>&lt; 조식 &gt;\n★ 천원의 아침밥 운영 종료되었습니다 ★\n멕시칸치즈제육컵밥</pre></div>'
+        with patch.object(fetcher._SESSION, 'get', return_value=response(html)):
+            value = fetcher.fetch_menu('2026-12-22', 363910)
+        kinds = [item['kind'] for item in value['meals']['breakfast']['sections'][0]['items']]
+        self.assertEqual(kinds, ['note', 'dish'])
+        self.assertIsNotNone(value['service_hours']['breakfast'])
+
+    def test_empty_public_holidays_are_closed_like_weekends(self):
+        for date, expected in [('2026-12-25', 'closed'), ('2027-02-09', 'closed'), ('2026-12-24', 'not_published')]:
+            with self.subTest(date=date), patch.object(fetcher._SESSION, 'get', return_value=response(NO_MENU)):
+                day = main.fetch_single_day(date, {}, now=datetime(2026, 12, 21, tzinfo=main.KST))
+            self.assertEqual(day['restaurants'][0]['menu_status'], expected)
+
 
 class ReaderTransportTests(unittest.TestCase):
     def _reader_response(self, url, html, *, origin_status=200, source_url=None):

@@ -6,6 +6,8 @@ import os
 from datetime import datetime, timezone, timedelta
 from pathlib import Path
 
+import holidays
+
 BASE_DIR = Path(__file__).resolve().parent.parent
 _env_path = BASE_DIR / '.env'
 if _env_path.exists():
@@ -46,8 +48,13 @@ def classify_empty_day(restaurant: dict, date_str: str, today: str):
     if date.weekday() >= 5:
         restaurant['menu_status'] = 'closed'
         restaurant['closure'] = {'source': 'weekend_no_menu'}
-    else:
-        restaurant['menu_status'] = 'not_published' if date_str >= today else 'unavailable'
+        return
+    holiday = holidays.country_holidays('KR', years=date.year, language='ko').get(date)
+    if holiday:
+        restaurant['menu_status'] = 'closed'
+        restaurant['closure'] = {'source': 'public_holiday', 'text': holiday}
+        return
+    restaurant['menu_status'] = 'not_published' if date_str >= today else 'unavailable'
 
 
 def fetch_single_day(date_str: str, previous: dict | None = None, *, now: datetime | None = None) -> dict:
@@ -143,12 +150,24 @@ def _write_json(path: Path, data: dict, javascript: bool = False):
     temporary.replace(path)
 
 
+def _is_pending(restaurant: dict) -> bool:
+    """The school had not posted this menu yet, or it could not be read."""
+    return restaurant.get('menu_status') == 'not_published' or restaurant.get('fetch_status') not in ('ok', 'stale')
+
+
+def _today_is_settled(previous: dict, today_str: str) -> bool:
+    if not str(previous.get('generated_at', '')).startswith(today_str):
+        return False
+    restaurants = previous.get('days', {}).get(today_str, {}).get('restaurants', [])
+    return bool(restaurants) and not any(_is_pending(entry) or entry.get('stale_reason') == 'fetch_error' for entry in restaurants)
+
+
 def _reusable_past_day(previous: dict, date_str: str) -> dict | None:
     """A served day no longer changes; keep its published copy instead of refetching it."""
     days = {**previous.get('days', {}), **previous.get('next_week', {}).get('days', {})}
     day = days.get(date_str)
     restaurants = (day or {}).get('restaurants', [])
-    if {entry.get('id') for entry in restaurants} != set(RESTAURANTS) or any(entry.get('fetch_status') not in ('ok', 'stale') for entry in restaurants):
+    if {entry.get('id') for entry in restaurants} != set(RESTAURANTS) or any(_is_pending(entry) for entry in restaurants):
         return None
     return copy.deepcopy(day)
 
@@ -169,7 +188,7 @@ def run(date_str: str | None = None):
     today_str = today.strftime('%Y-%m-%d')
     monday = today - timedelta(days=today.weekday())
     previous = _load_previous()
-    if os.environ.get('MENU_RETRY_RUN') == '1' and str(previous.get('generated_at', '')).startswith(today_str):
+    if os.environ.get('MENU_RETRY_RUN') == '1' and _today_is_settled(previous, today_str):
         print('[main] Today\'s menu was already published; retry run skipped')
         return
     weeks, fetched = [], []

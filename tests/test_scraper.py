@@ -152,10 +152,23 @@ class RunScheduleTests(unittest.TestCase):
                 main.run('2026-11-26')
         write.assert_not_called()
 
-    def test_retry_run_skips_when_today_was_already_published(self):
-        with patch.object(main, '_load_previous', return_value={'generated_at': '2026-11-26T00:03:00+09:00'}),                 patch.object(main, 'fetch_single_day') as fetch, patch.dict('os.environ', {'MENU_RETRY_RUN': '1'}):
-            main.run('2026-11-26')
-        fetch.assert_not_called()
+    def test_retry_run_skips_only_when_todays_menus_are_in(self):
+        settled = {'generated_at': '2026-11-26T00:03:00+09:00', 'days': {'2026-11-26': self._day('2026-11-26')}}
+        pending = {**settled, 'days': {'2026-11-26': self._day('2026-11-26')}}
+        pending['days']['2026-11-26']['restaurants'][0]['menu_status'] = 'not_published'
+        for previous, expected in [(settled, 0), (pending, 4), ({**settled, 'generated_at': '2026-11-25T00:03:00+09:00'}, 4)]:
+            with patch.object(main, '_load_previous', return_value=previous), patch.object(main, '_write_json'), \
+                    patch.object(main, 'fetch_single_day', side_effect=lambda d, _p: self._day(d)) as fetch, patch.object(main, 'translate_menu'), \
+                    patch.object(main, '_reusable_past_day', side_effect=lambda _p, d: self._day(d)), \
+                    patch.dict('os.environ', {'MENU_RETRY_RUN': '1', 'REQUIRE_TRANSLATION': '0', 'TRANSLATE_API_KEY': ''}):
+                main.run('2026-11-26')
+            self.assertEqual(fetch.call_count, expected)
+
+    def test_a_past_day_that_was_never_posted_is_fetched_again(self):
+        previous = {'days': {'2026-12-14': self._day('2026-12-14')}}
+        self.assertIsNotNone(main._reusable_past_day(previous, '2026-12-14'))
+        previous['days']['2026-12-14']['restaurants'][0]['menu_status'] = 'not_published'
+        self.assertIsNone(main._reusable_past_day(previous, '2026-12-14'))
 
     def test_a_few_stubborn_translations_do_not_block_publishing(self):
         def day(date):

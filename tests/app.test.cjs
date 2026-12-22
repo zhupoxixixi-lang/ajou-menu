@@ -93,3 +93,10 @@ test('freshness depends on the published timestamp rather than when the page was
   assert.equal(dataFreshness(data, new Date('2026-10-14T14:54:00Z')), 'unknown');
   assert.equal(dataFreshness(null), 'missing');
 });
+
+test('empty public holidays are closed, and a past day no longer promises a menu', () => {
+  assert.equal(isClosedDay({ ...emptyDay(), menu_status: 'closed', closure: { source: 'public_holiday', text: '기독탄신일' } }, '2026-12-25'), true);
+  const missed = { ...emptyDay(), menu_status: 'not_published' };
+  assert.equal(isUnpublishedDay(missed, '2026-12-14', '2026-12-14'), true);
+  assert.equal(isUnpublishedDay(missed, '2026-12-14', '2026-12-15'), false);
+});

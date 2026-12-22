@@ -19,10 +19,11 @@ MEAL_CN = {'breakfast': '早餐', 'lunch': '午餐', 'dinner': '晚餐', 'snack'
 MEAL_CSS_CLASS = {'breakfast': 'breakfast', 'lunch': 'lunch', 'dinner': 'dinner', 'snack': 'snackBar'}
 _SECTION_HEADER_RE = re.compile(r'^\s*[<\[]\s*(.+?)\s*[>\]]\s*$')
 _NO_MENU_RE = re.compile(r'등록된\s*식단이\s*없습니다')
-_NOTICE_RE = re.compile(r'^\s*(?:[*※]|\()|위 메뉴|시장 상황|운영시간|예약 가능합니다|픽업시간|단일코너.*운영|원하는 토핑|간편식 판매|(?:중식|증식|석식|테이크아웃)\s*\([\d,]+원\)')
+_NOTICE_RE = re.compile(r'^\s*(?:[*※]|\()|위 메뉴|시장 상황|운영시간|예약 가능합니다|픽업시간|단일코너.*운영|원하는 토핑|간편식 판매|운영하지\s*않|운영\s*종료|안내\s*드립니다|(?:중식|증식|석식|테이크아웃)\s*\([\d,]+원\)')
 _CLOCK = r'(?:[01]?\d|2[0-3]):[0-5]\d'
 _SERVICE_RE = re.compile(rf'(?P<label>조식|아침|중식|증식|점심|석식|저녁)\s*(?:\([^)]*\))?\s*:?\s*(?P<start>{_CLOCK})\s*[~–-]\s*(?P<end>{_CLOCK})')
-_CLOSED_RE = re.compile(r'(조식|아침|중식|증식|점심|석식|저녁)\s*(?:\([^)]*\))?\s*:?\s*(?:미운영|휴무|운영하지 않습니다)')
+# Vacation notices are full sentences ("석식은 운영하지 않음을 안내드립니다"), so allow a particle.
+_CLOSED_RE = re.compile(r'(조식|아침|중식|증식|점심|석식|저녁)\s*(?:\([^)]*\))?\s*(?:[은는:])?\s*(?:미운영|휴무|운영하지\s*않)')
 _DAY_CLOSED_RE = re.compile(r'^(?:(?:금일|당일|오늘|식당|전체|전일|종일|임시|공휴일|연휴|추석|설날|개천절|한글날)\s*)*(?:휴무|미운영|운영하지\s*않습니다)(?:입니다|\s*안내)?[.!]?$')
 _SERVICE_MEALS = {'조식': 'breakfast', '아침': 'breakfast', '중식': 'lunch', '증식': 'lunch', '점심': 'lunch', '석식': 'dinner', '저녁': 'dinner'}
 # Fallbacks from the university's facility notice; daily notices take precedence.

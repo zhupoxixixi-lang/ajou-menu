@@ -22,9 +22,9 @@ const COPY = {
     hours: h => `${h}시간`, minutes: m => `${m}분`,
     serving: '운영 중', servingReference: '운영 중', upcoming: '운영 전', ended: '운영 종료', preview: '예정', closed: '운영 안 함', emptyService: '메뉴 없음', unconfirmed: '운영 여부 확인 필요', unknownService: '운영시간 미확인',
     holidayClosed: '주말·공휴일 휴무', closedDescription: '이날은 식당을 운영하지 않아요.', dayClosed: '휴무',
-    notPublished: '아직 메뉴가 없어요', notPublishedDescription: '학교에서 게시하면 자동으로 업데이트돼요.',
+    notPublished: '아직 메뉴가 없어요', notPublishedShort: '미공개', notPublishedDescription: '학교에서 게시하면 자동으로 업데이트돼요.',
     unavailableMeal: meal => `${meal} 미운영`, unavailableDescription: '다른 식사를 골라 보세요.', none: '미운영',
-    empty: '등록된 메뉴가 없어요', emptyDescription: '다른 식사나 날짜를 골라 보세요.', tryOther: '다른 식사를 골라 보세요',
+    empty: '등록된 메뉴가 없어요', emptyDescription: '다른 식사나 날짜를 골라 보세요.',
     offlineBanner: '오프라인 상태라 저장된 메뉴를 보여드려요.', cachedBanner: '저장된 메뉴를 보여드리고 있어요. 설정에서 새로고침해 주세요.',
     old: '메뉴가 한동안 업데이트되지 않았어요. 최신 정보는 학교 원문을 확인해 주세요.', noData: '메뉴 데이터를 불러오지 못했어요. 잠시 후 새로고침해 주세요.',
     fetchError: '이 식당의 메뉴를 불러오지 못했어요. 학교 원문을 확인해 주세요.', missing: '이 날짜의 데이터가 없어요.', futureMissing: '이 날짜의 메뉴 정보가 아직 없어요.',
@@ -49,9 +49,9 @@ const COPY = {
     hours: h => `${h} 小时`, minutes: m => `${m} 分`,
     serving: '供餐中', servingReference: '供餐中', upcoming: '未开始', ended: '已结束', preview: '预告', closed: '不供应', emptyService: '暂无菜单', unconfirmed: '供餐待确认', unknownService: '时间待确认',
     holidayClosed: '节假日不营业', closedDescription: '这一天食堂休息。', dayClosed: '不营业',
-    notPublished: '菜单还没公布', notPublishedDescription: '学校公布后会自动更新。',
+    notPublished: '菜单还没公布', notPublishedShort: '还没公布', notPublishedDescription: '学校公布后会自动更新。',
     unavailableMeal: meal => `不供应${meal}`, unavailableDescription: '换个餐次看看。', none: '不供应',
-    empty: '暂时没有这份菜单', emptyDescription: '换个餐次或日期看看。', tryOther: '换个餐次看看',
+    empty: '暂时没有这份菜单', emptyDescription: '换个餐次或日期看看。',
     offlineBanner: '当前离线，显示的是已保存的菜单。', cachedBanner: '显示的是已保存的菜单，可在设置里刷新。',
     old: '菜单有一段时间没更新了，最新安排请以学校原文为准。', noData: '菜单数据加载失败，请稍后刷新。',
     fetchError: '这间食堂的菜单暂时获取失败，请查看学校原文。', missing: '这一天暂无数据。', futureMissing: '这一天的菜单还没有数据。',
@@ -123,16 +123,20 @@ function serviceStatus(restaurant, restaurantId, date, meal, section, now = new 
   if (minutes >= clockMinutes(hours.end)) return 'ended';
   return hours.source === 'fallback' ? 'servingReference' : 'serving';
 }
+function servedMeals(restaurant, restaurantId) {
+  const hours = serviceHours(restaurant, restaurantId);
+  return ['breakfast', 'lunch', 'dinner'].filter(meal => hours[meal] && !unavailableMeal(restaurant, meal));
+}
 function firstServiceMeal(schedule, date, restaurantId) {
-  const hours = serviceHours(findRestaurant(schedule, date, restaurantId), restaurantId);
-  return ['breakfast', 'lunch', 'dinner'].find(meal => hours[meal]) || Object.keys(DEFAULT_SERVICE_HOURS[restaurantId] || DEFAULT_SERVICE_HOURS[363910])[0];
+  return servedMeals(findRestaurant(schedule, date, restaurantId), restaurantId)[0] || Object.keys(DEFAULT_SERVICE_HOURS[restaurantId] || DEFAULT_SERVICE_HOURS[363910])[0];
 }
 function selectDefaultMenu(data, restaurantId = 363910, now = new Date()) {
   const schedule = buildSchedule(data, now);
   const today = schedule.today;
-  const hours = serviceHours(findRestaurant(schedule, today, restaurantId), restaurantId);
+  const restaurant = findRestaurant(schedule, today, restaurantId);
+  const hours = serviceHours(restaurant, restaurantId);
   const minutes = getKstMinutes(now);
-  const meal = ['breakfast', 'lunch', 'dinner'].find(key => hours[key] && minutes < clockMinutes(hours[key].end));
+  const meal = servedMeals(restaurant, restaurantId).find(key => minutes < clockMinutes(hours[key].end));
   const date = meal ? today : nextDate(today);
   return { restaurantId, date, meal: meal || firstServiceMeal(schedule, date, restaurantId), week: schedule.weeks.find(week => week.days[date])?.key || schedule.initialWeek };
 }
@@ -159,7 +163,7 @@ function buildSchedule(data, now = new Date()) {
 
 function isNotice(item) {
   if (item.kind === 'note') return true;
-  return /^(?:\s*[*※]|\s*\()|위 메뉴|시장 상황|운영시간|예약 가능합니다|픽업시간|단일코너.*운영|원하는 토핑|간편식 판매|(?:중식|증식|석식|테이크아웃)\s*\([\d,]+원\)/.test(item.ko || '');
+  return /^(?:\s*[*※]|\s*\()|위 메뉴|시장 상황|운영시간|예약 가능합니다|픽업시간|단일코너.*운영|원하는 토핑|간편식 판매|운영하지\s*않|운영\s*종료|안내\s*드립니다|(?:중식|증식|석식|테이크아웃)\s*\([\d,]+원\)/.test(item.ko || '');
 }
 function hasEmptyMeals(restaurant) {
   return MEAL_ORDER.every(key => {
@@ -170,13 +174,14 @@ function hasEmptyMeals(restaurant) {
 function isClosedDay(restaurant, date) {
   if (restaurant?.fetch_status !== 'ok' || !hasEmptyMeals(restaurant)) return false;
   if (restaurant.menu_status === 'closed' && restaurant.closure?.source === 'daily_menu' && restaurant.closure.text?.trim()) return true;
+  if (restaurant.menu_status === 'closed' && restaurant.closure?.source === 'public_holiday') return true;
   if (restaurant.menu_status && !['empty', 'closed'].includes(restaurant.menu_status)) return false;
   // Keep the requested weekend fallback; empty weekdays need explicit evidence.
   return validDate(date) && [0, 6].includes(new Date(`${date}T12:00:00Z`).getUTCDay());
 }
 function isUnpublishedDay(restaurant, date, today = getKstDate()) {
   return restaurant?.fetch_status === 'ok' && hasEmptyMeals(restaurant) && !isClosedDay(restaurant, date)
-    && (restaurant.menu_status === 'not_published' || (validDate(date) && date >= today && restaurant.menu_status !== 'unavailable'));
+    && validDate(date) && date >= today && restaurant.menu_status !== 'unavailable';
 }
 const WINDOW_LETTER = /^([A-Z])\s*(?:코너|窗口)?$/i;
 function splitWindows(sections) {
@@ -273,21 +278,32 @@ function chooseDate(date) {
   haptic();
   setSelection({ automatic: false, week: week.key, date, meal: fitMeal(mealsFor(date, state.restaurantId), state.meal), windowKey: null, view: 'now' }, date > state.date ? 1 : date < state.date ? -1 : 0);
 }
-function chooseRestaurant(id, view = state.view) {
+function chooseRestaurant(id) {
   haptic();
   storageWrite('menuRestaurant', String(id));
   const changed = id !== state.restaurantId;
   state.restaurantId = id;
-  state.view = view;
   if (state.automatic) { refreshAutomaticSelection(true); return; }
   setSelection({ meal: fitMeal(mealsFor(state.date, id), state.meal), windowKey: changed ? null : state.windowKey });
+}
+// A compared block opens the very meal it shows, even one that is not served, so its reason stays visible.
+function openCompared(id) {
+  haptic();
+  storageWrite('menuRestaurant', String(id));
+  const auto = selectDefaultMenu(data, id);
+  setSelection({ automatic: state.automatic && auto.date === state.date && auto.meal === state.meal, restaurantId: id, windowKey: null, view: 'now' });
+  window.scrollTo({ top: 0 });
 }
 function chooseMeal(meal, direction = 0, view = state.view) {
   haptic();
   setSelection({ automatic: false, meal, windowKey: null, view }, direction || (MEAL_ORDER.indexOf(meal) > MEAL_ORDER.indexOf(state.meal) ? 1 : -1));
 }
 function switchView(view) {
-  if (view === state.view) return;
+  if (view === state.view) {
+    if (view === 'now' && !state.automatic) { haptic(); refreshAutomaticSelection(true); }
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    return;
+  }
   haptic();
   state.view = view;
   renderViews();
@@ -295,8 +311,8 @@ function switchView(view) {
 }
 function stepMeal(direction) {
   const meals = mealsFor(state.date, state.restaurantId);
-  const index = meals.indexOf(state.meal);
-  const target = index < 0 ? meals[direction > 0 ? 0 : meals.length - 1] : meals[index + direction];
+  const position = MEAL_ORDER.indexOf(state.meal);
+  const target = direction > 0 ? meals.find(meal => MEAL_ORDER.indexOf(meal) > position) : meals.findLast(meal => MEAL_ORDER.indexOf(meal) < position);
   if (target) { chooseMeal(target, direction); return; }
   const date = stepDate(schedule, state.date, direction);
   if (date === state.date) return;
@@ -309,7 +325,7 @@ function refreshAutomaticSelection(force = false) {
   const now = new Date();
   const previousToday = schedule.today;
   schedule = buildSchedule(data, now);
-  if (!state.automatic && !force) { if (previousToday !== schedule.today) renderAll(); else renderNow(); return; }
+  if (!state.automatic && !force) { if (previousToday !== schedule.today) renderAll(); else renderLive(); return; }
   const selected = selectDefaultMenu(data, state.restaurantId, now);
   const changed = selected.date !== state.date || selected.meal !== state.meal || selected.week !== state.week || previousToday !== schedule.today;
   if (force) {
@@ -319,7 +335,7 @@ function refreshAutomaticSelection(force = false) {
     window.history.replaceState(null, '', url);
   }
   if (changed || force) { Object.assign(state, selected); state.windowKey = null; renderAll(); }
-  else renderNow();
+  else renderLive();
 }
 
 /* Status line under the hero */
@@ -352,7 +368,17 @@ function windowTabs(restaurant, meal, date) {
 function heroDish(section) {
   const food = section.items.filter(item => !isNotice(item));
   const notes = section.items.filter(isNotice);
-  return { main: food.length ? itemText(food[0]) : notes.map(itemText).join(' '), items: food.slice(1).map(itemText), sides: food.slice(1).map(itemText).join(' · '), notes: food.length ? notes.map(itemText).join(' ') : '' };
+  return { main: food.length ? itemText(food[0]) : notes.map(itemText).join(' '), items: food.slice(1).map(itemText), notes: food.length ? notes.map(itemText).join(' ') : '' };
+}
+
+function emptyReason(restaurant, meal, date) {
+  if (isClosedDay(restaurant, date)) return { title: copy().holidayClosed, short: copy().dayClosed, detail: copy().closedDescription };
+  if (isUnpublishedDay(restaurant, date)) return { title: copy().notPublished, short: copy().notPublishedShort, detail: copy().notPublishedDescription };
+  if (unavailableMeal(restaurant, meal)) {
+    const notices = menuSections(restaurant, meal).flatMap(section => section.items).map(itemText);
+    return { title: copy().unavailableMeal(copy()[meal]), short: copy().none, detail: notices.join(' ') || copy().unavailableDescription };
+  }
+  return { title: copy().empty, short: copy().emptyService, detail: copy().emptyDescription };
 }
 
 function segmented(container, options, selected, onChoose) {
@@ -404,16 +430,15 @@ function renderNow() {
     }
     nodes.push(list);
   } else {
-    const closed = isClosedDay(restaurant, state.date);
-    const unpublished = isUnpublishedDay(restaurant, state.date);
-    const unavailable = unavailableMeal(restaurant, state.meal);
-    const title = el('h1', 'hero-empty', closed ? copy().holidayClosed : unpublished ? copy().notPublished : unavailable ? copy().unavailableMeal(copy()[state.meal]) : copy().empty);
+    const reason = emptyReason(restaurant, state.meal, state.date);
+    const title = el('h1', 'hero-empty', reason.title);
     title.id = 'nowMain';
-    nodes.push(title, el('p', 'hero-empty-text', closed ? copy().closedDescription : unpublished ? copy().notPublishedDescription : unavailable ? copy().unavailableDescription : copy().emptyDescription));
+    nodes.push(title, el('p', 'hero-empty-text', reason.detail));
   }
   hero.replaceChildren(...nodes);
   const key = `${state.date}|${state.restaurantId}|${state.meal}|${current?.key || ''}|${state.lang}`;
-  if (key !== lastHeroKey) {
+  if (key === lastHeroKey) hero.classList.remove('is-entering', 'from-left', 'from-right');
+  else {
     hero.classList.remove('is-entering', 'from-left', 'from-right');
     void hero.offsetWidth;
     hero.classList.add('is-entering');
@@ -469,18 +494,20 @@ function renderCompare() {
     const tabs = windowTabs(restaurant, state.meal, state.date);
     const head = tabs[0]?.section;
     const dish = head ? heroDish(head) : null;
-    const closed = isClosedDay(restaurant, state.date);
+    const reason = emptyReason(restaurant, state.meal, state.date);
     const line = head ? serviceLine(restaurant, info.id, state.date, state.meal, head) : null;
     return choiceButton({
       name: nameOf(info.id),
       aside: line ? line.text.split(' · ')[0] : '',
-      main: dish ? dish.main : closed ? copy().holidayClosed : copy().unavailableMeal(copy()[state.meal]),
-      sides: dish ? dish.sides.split(' · ').slice(0, 2).join(' · ') : copy().tryOther,
+      main: dish ? dish.main : reason.title,
+      sides: dish ? dish.items.slice(0, 2).join(' · ') : reason.detail,
       selected: info.id === state.restaurantId,
-      onClick: () => chooseRestaurant(info.id, 'now'),
+      onClick: () => openCompared(info.id),
     });
   }));
 }
+
+function renderLive() { renderNow(); renderCompare(); }
 
 function renderWeek() {
   $('weekMeta').textContent = `${nameOf(state.restaurantId)} · ${copy()[state.meal] || ''}`;
@@ -499,7 +526,7 @@ function renderWeek() {
       const when = el('span', 'day-date');
       when.append(el('span', 'day-week', copy().weekdays[weekdayIndex(date)]), el('span', 'day-num', String(Number(date.slice(8)))));
       const what = el('span', 'day-main');
-      what.append(el('span', `dot${date === state.date ? ' is-on' : ''}`), el('span', '', head ? heroDish(head).main : closed ? copy().dayClosed : copy().none));
+      what.append(el('span', `dot${date === state.date ? ' is-on' : ''}`), el('span', '', head ? heroDish(head).main : emptyReason(restaurant, state.meal, date).short));
       row.append(when, what);
       row.addEventListener('click', () => chooseDate(date));
       group.append(row);
@@ -514,13 +541,12 @@ function renderDay() {
   const restaurant = restaurantOn(state.date, state.restaurantId);
   const hours = serviceHours(restaurant, state.restaurantId);
   const meals = MEAL_ORDER.filter(meal => meal !== 'snack' || availableMeals(restaurant).includes('snack'));
-  const closed = isClosedDay(restaurant, state.date);
   $('dayList').replaceChildren(...meals.map(meal => {
     const head = windowTabs(restaurant, meal, state.date)[0]?.section;
     return choiceButton({
       name: copy()[meal],
-      aside: hours[meal] ? `${hours[meal].start}–${hours[meal].end}` : '',
-      main: head ? heroDish(head).main : closed ? copy().dayClosed : copy().none,
+      aside: head && hours[meal] ? `${hours[meal].start}–${hours[meal].end}` : '',
+      main: head ? heroDish(head).main : emptyReason(restaurant, meal, state.date).short,
       selected: meal === state.meal,
       disabled: !head,
       small: true,
@@ -668,7 +694,7 @@ function init() {
   });
   for (const event of ['online', 'offline']) window.addEventListener(event, () => {
     if (event === 'online') showStatus('refreshStatus', '');
-    renderNow();
+    renderLive();
   });
   for (const node of document.querySelectorAll('[data-close]')) node.addEventListener('click', () => closeSheet($(node.dataset.close)));
   for (const dialog of document.querySelectorAll('dialog')) {
